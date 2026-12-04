@@ -27,8 +27,8 @@
     "styled-components": "^5.0.1"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "CI= react-scripts build",
+    "start": "react-scripts --openssl-legacy-provider start",
+    "build": "CI= react-scripts --openssl-legacy-provider build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
@@ -53,5 +53,6 @@
     "postcss-normalize": "^8.0.1",
     "redux-devtools": "^3.5.0",
     "redux-mock-store": "^1.5.4"
-  }
+  },
+  "packageManager": "pnpm@10.24.0"
 }
