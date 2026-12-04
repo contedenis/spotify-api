@@ -1,5 +1,5 @@
 // @packages
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 
@@ -66,20 +66,25 @@ function TracksList() {
   const activeTrackId = playback.trackId || trackId;
   const isPlaying = !playback.paused && Boolean(playback.trackId);
 
-  function onClick(clickedId) {
+  // What a click plays: the open playlist or album, from the clicked track on.
+  const contextUri = pathname === '/playlist'
+    ? `spotify:playlist:${id}`
+    : `spotify:album:${id}`;
+
+  function onClick(track) {
     // Clicking the song that is loaded in the player pauses or resumes it.
-    if (player && clickedId === playback.trackId) {
+    if (player && track.id === playback.trackId) {
       player.togglePlay();
       return;
     }
-    setTrackId(clickedId);
-    dispatch(putPlay({ trackId: clickedId }));
+    setTrackId(track.id);
+    dispatch(putPlay({ contextUri, trackId: track.id, trackUri: track.uri }));
   }
 
-  const onNext = useCallback(
-    () => getAction(true),
-    [],
-  );
+  // Not memoized: it must read the current offset, id and path every time.
+  function onNext() {
+    getAction(true);
+  }
 
   return (
     <TracksListStyled>

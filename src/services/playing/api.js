@@ -2,7 +2,9 @@
 import { spotifyApi } from 'utils/requestHelper';
 import { errorHandler } from 'utils/errorHandler';
 
-export function putPlay({ contextUri, deviceId, trackNumber }) {
+// Plays `trackUri` inside its context (album or playlist), so playback goes on
+// with the rest of that album or playlist.
+export function putPlay({ contextUri, deviceId, trackUri }) {
   return spotifyApi({
     url: 'me/player/play',
     method: 'PUT',
@@ -12,7 +14,7 @@ export function putPlay({ contextUri, deviceId, trackNumber }) {
     data: {
       context_uri: contextUri,
       offset: {
-        position: trackNumber - 1,
+        uri: trackUri,
       },
       position_ms: 0,
     },

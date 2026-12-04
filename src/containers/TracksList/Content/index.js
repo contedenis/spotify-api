@@ -36,7 +36,7 @@ function Content({
           scrollableTarget="MAIN_ID"
         >
           {tracksList.tracks.map((track) => (
-            <Track key={track.id} active={trackId === track.id} onClick={() => onClick(track.id)}>
+            <Track key={track.id} active={trackId === track.id} onClick={() => onClick(track)}>
               <PlayIcon active={trackId === track.id} isPlaying={isPlaying} />
               <TrackContent>
                 <TextStyled ellipsis type="h3" size={24}>{track.name}</TextStyled>

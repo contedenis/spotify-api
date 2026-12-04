@@ -5,12 +5,13 @@ import {
   PUT_PLAY_SUCCESS,
 } from './actionTypes';
 
-function putPlay({ trackId, trackNumber }) {
+function putPlay({ contextUri, trackId, trackUri }) {
   return {
     type: PUT_PLAY,
     payload: {
+      contextUri,
       trackId,
-      trackNumber,
+      trackUri,
     },
   };
 }

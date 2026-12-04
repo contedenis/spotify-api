@@ -1,9 +1,7 @@
 // @packages
-import { runSaga, stdChannel } from 'redux-saga';
+import { runSaga } from 'redux-saga';
 
 // @app
-import { GET_TRACK_FAIL, GET_TRACK_SUCCESS } from 'services/track/actionTypes';
-import { getTrack } from 'services/track/actions';
 import { setAuthError } from 'services/authError/actions';
 
 // @own
@@ -14,29 +12,23 @@ import * as api from '../api';
 
 jest.mock('services/playing/api', () => ({ putPlay: jest.fn() }));
 
-const track = { album: { uri: 'spotify:album:1' }, track_number: 3 };
+const payload = {
+  contextUri: 'spotify:playlist:p1',
+  trackId: 't1',
+  trackUri: 'spotify:track:t1',
+};
 
-// Runs the worker with a store whose channel lets the test answer GET_TRACK
-// the way the track saga would.
-function start({ deviceId, onGetTrack }) {
-  const channel = stdChannel();
+async function run(deviceId) {
   const dispatched = [];
-  const state = { session: { deviceId }, track: { data: null } };
-  const task = runSaga(
+  await runSaga(
     {
-      channel,
-      getState: () => state,
-      dispatch: (action) => {
-        dispatched.push(action);
-        if (action.type === 'GET_TRACK' && onGetTrack) {
-          Promise.resolve().then(() => onGetTrack(state, channel));
-        }
-      },
+      dispatch: (action) => dispatched.push(action),
+      getState: () => ({ session: { deviceId } }),
     },
     putPlayWorker,
-    { payload: { trackId: 't1' } },
-  );
-  return task.toPromise().then(() => dispatched);
+    { payload },
+  ).toPromise();
+  return dispatched;
 }
 
 beforeEach(() => {
@@ -50,7 +42,7 @@ afterEach(() => {
 
 describe('putPlayWorker', () => {
   it('fails right away when the web player has no device yet', async () => {
-    const dispatched = await start({ deviceId: null });
+    const dispatched = await run(null);
 
     expect(api.putPlay).not.toHaveBeenCalled();
     expect(dispatched).toEqual([
@@ -59,40 +51,24 @@ describe('putPlayWorker', () => {
     ]);
   });
 
-  it('plays the track on the web player device', async () => {
+  it('plays the clicked track inside its playlist or album on the web player', async () => {
     api.putPlay.mockResolvedValueOnce({ data: '' });
 
-    const dispatched = await start({
-      deviceId: 'device-1',
-      onGetTrack: (state, channel) => {
-        state.track.data = track; // eslint-disable-line no-param-reassign
-        channel.put({ type: GET_TRACK_SUCCESS, payload: { track } });
-      },
-    });
+    const dispatched = await run('device-1');
 
     expect(api.putPlay).toHaveBeenCalledWith({
-      contextUri: 'spotify:album:1',
+      contextUri: 'spotify:playlist:p1',
       deviceId: 'device-1',
-      trackNumber: 3,
+      trackUri: 'spotify:track:t1',
     });
-    expect(dispatched).toEqual([
-      getTrack({ trackId: 't1' }),
-      putPlaySuccess({ response: { data: '' } }),
-    ]);
+    expect(dispatched).toEqual([putPlaySuccess({ response: { data: '' } })]);
   });
 
-  it('stops instead of hanging when the track cannot be loaded', async () => {
-    const dispatched = await start({
-      deviceId: 'device-1',
-      onGetTrack: (state, channel) => {
-        channel.put({ type: GET_TRACK_FAIL, payload: { errorMessage: 'Not found' } });
-      },
-    });
+  it('reports what Spotify rejected', async () => {
+    api.putPlay.mockRejectedValueOnce({ message: 'Restriction violated', serverError: false });
 
-    expect(api.putPlay).not.toHaveBeenCalled();
-    expect(dispatched).toEqual([
-      getTrack({ trackId: 't1' }),
-      putPlayFail({ errorMessage: 'Not found' }),
+    expect(await run('device-1')).toEqual([
+      putPlayFail({ errorMessage: 'Restriction violated' }),
       setAuthError({ status: false }),
     ]);
   });
