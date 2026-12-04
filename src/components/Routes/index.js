@@ -6,15 +6,17 @@ import { Route, Switch } from 'react-router-dom';
 import Me from 'pages/Me';
 import PrivateRoute from 'components/PrivateRoute';
 
+// The paths the app links to; the album or playlist id travels as `?id=`.
+const meRoutes = [
+  '/',
+  '/playlist',
+  '/recent-played',
+];
+
 function Routes() {
-  const meRoutes = [
-    '/',
-    '/playlists/:id',
-    '/recent-played/:id',
-  ];
   return (
     <Switch>
-      <PrivateRoute path={meRoutes} component={Me} />
+      <PrivateRoute exact path={meRoutes} component={Me} />
       <Route render={() => <h1>404: Page not found</h1>} />
     </Switch>
   );

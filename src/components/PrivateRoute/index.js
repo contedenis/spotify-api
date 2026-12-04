@@ -15,7 +15,7 @@ function PrivateRoute({ component, ...props }) {
 }
 
 PrivateRoute.propTypes = {
-  component: PropTypes.node.isRequired,
+  component: PropTypes.elementType.isRequired,
 };
 
 export default PrivateRoute;

@@ -3,7 +3,8 @@
 exports[`Image matches snapshot 1`] = `
 <img
   alt="-image"
-  class="sc-bdnylx bqdmkx"
+  class="sc-aXZVg bRrrQH"
   size="50"
+  src="note_white.svg"
 />
 `;

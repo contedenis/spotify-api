@@ -2,7 +2,7 @@
 
 exports[`LoginButton matches snapshot 1`] = `
 <button
-  class="sc-bdnylx fCXfLs"
+  class="sc-aXZVg kuDBqq"
 >
   Login to Spotify
 </button>

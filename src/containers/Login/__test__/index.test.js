@@ -1,85 +1,87 @@
-// // @packages
-// import React from 'react';
-// import { Provider } from 'react-redux';
-// import { render, fireEvent } from '@testing-library/react';
-// import configureStore from 'redux-mock-store';
+// @packages
+import React from 'react';
+import { Provider } from 'react-redux';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import configureStore from 'redux-mock-store';
 
-// // @own
-// import App from '../index';
+// @app
+import { AuthContext } from 'components/Context/Auth';
+import { SPOTIFY_STATE } from 'services/session/constants';
+import {
+  endLoginProcess,
+  initLoginProcess,
+  initLogoutProcess,
+} from 'services/session/actions';
 
-// const mockStore = configureStore([]);
+// @own
+import Login from '../index';
 
-// describe('App login', () => {
-//   let store;
+function renderLogin({ authStatus = false } = {}) {
+  const store = configureStore([])({});
+  const auth = { authStatus, onLogin: jest.fn(), onLogout: jest.fn() };
+  render(
+    <Provider store={store}>
+      <AuthContext.Provider value={auth}>
+        <Login />
+      </AuthContext.Provider>
+    </Provider>,
+  );
+  return { auth, store };
+}
 
-//   it('renders Login button', () => {
-//     store = mockStore({
-//       session: {
-//         sessionState: 'LOGGED_OUT',
-//       },
-//     });
-//     const { getByText } = render(
-//       <Provider store={store}>
-//         <App />
-//       </Provider>,
-//     );
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+});
 
-//     const button = getByText(/Login to Spotify/i);
-//     expect(button).toBeInTheDocument();
-//   });
+describe('Login', () => {
+  it('starts the Spotify login when logged out', () => {
+    const { store } = renderLogin();
 
-//   it('click login to spotify button', () => {
-//     store = mockStore({
-//       session: {
-//         sessionState: 'LOGGED_OUT',
-//       },
-//     });
-//     store.dispatch = jest.fn();
-//     const { getByText } = render(
-//       <Provider store={store}>
-//         <App />
-//       </Provider>,
-//     );
+    userEvent.click(screen.getByRole('button', { name: /login to spotify/i }));
 
-//     fireEvent.click(getByText(/Login to Spotify/i));
-//     expect(store.dispatch).toHaveBeenCalledTimes(1);
-//   });
+    expect(store.getActions()).toEqual([
+      initLoginProcess({ state: expect.any(String), stateKey: SPOTIFY_STATE }),
+    ]);
+  });
 
-//   it('render Logout button', () => {
-//     localStorage.setItem('token', '123');
-//     store = mockStore({
-//       session: {
-//         sessionState: 'LOGGED_IN',
-//       },
-//     });
+  it('logs out when logged in', () => {
+    const { auth, store } = renderLogin({ authStatus: true });
 
-//     const { getByText } = render(
-//       <Provider store={store}>
-//         <App />
-//       </Provider>,
-//     );
+    userEvent.click(screen.getByRole('button', { name: /log out/i }));
 
-//     const button = getByText(/LOG OUT/i);
-//     expect(button).toBeInTheDocument();
-//   });
+    expect(store.getActions()).toEqual([
+      initLogoutProcess({ key: 'token', onLogout: auth.onLogout }),
+    ]);
+  });
 
-//   it('click logout button', () => {
-//     localStorage.setItem('token', '123');
-//     store = mockStore({
-//       session: {
-//         sessionState: 'LOGGED_IN',
-//       },
-//     });
-//     const { getByText } = render(
-//       <Provider store={store}>
-//         <App />
-//       </Provider>,
-//     );
+  it('finishes the login when Spotify redirects back with a code', () => {
+    window.history.replaceState(null, '', '/?code=abc&state=xyz');
 
-//     const button = getByText(/LOG OUT/i);
-//     button.onclick = jest.fn();
+    const { auth, store } = renderLogin();
 
-//     fireEvent.click(getByText(/LOG OUT/i));
-//     expect(button.onclick).toHaveBeenCalledTimes(1);
-//   });
-// });
+    expect(store.getActions()).toEqual([
+      endLoginProcess({ search: '?code=abc&state=xyz', stateKey: SPOTIFY_STATE, onLogin: auth.onLogin }),
+    ]);
+  });
+
+  it('finishes the login when Spotify redirects back with an error', () => {
+    window.history.replaceState(null, '', '/?error=access_denied&state=xyz');
+
+    const { store } = renderLogin();
+
+    expect(store.getActions()).toEqual([
+      endLoginProcess({
+        search: '?error=access_denied&state=xyz',
+        stateKey: SPOTIFY_STATE,
+        onLogin: expect.any(Function),
+      }),
+    ]);
+  });
+
+  it('does nothing on a normal visit', () => {
+    const { store } = renderLogin();
+
+    expect(store.getActions()).toEqual([]);
+  });
+});
