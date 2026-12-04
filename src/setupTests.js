@@ -3,6 +3,12 @@
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom/extend-expect';
+import { webcrypto } from 'crypto';
+
+// jsdom has no WebCrypto: borrow Node's (getRandomValues + subtle.digest for PKCE).
+if (!window.crypto || !window.crypto.subtle) {
+  Object.defineProperty(window, 'crypto', { value: webcrypto, configurable: true });
+}
 
 window.matchMedia = () => ({
   addListener: () => {},

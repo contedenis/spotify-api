@@ -3,12 +3,8 @@ import { spotifyApi } from 'utils/requestHelper';
 import { errorHandler } from 'utils/errorHandler';
 
 export function getTracksList(id, params) {
-  const token = localStorage.getItem('token');
   return spotifyApi({
     url: `albums/${id}`,
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
     params,
   })
     .then(({ data }) => data)
@@ -16,16 +12,10 @@ export function getTracksList(id, params) {
 }
 
 export function getPlaylistTracks(id, params) {
-  const token = localStorage.getItem('token');
   return spotifyApi({
-    url: `playlists/${id}/tracks`,
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    params: {
-      fields: 'items(track(album,artists,id,name,uri,track_number)),limit,offset,total',
-      ...params,
-    },
+    // Renamed from /tracks in Feb 2026.
+    url: `playlists/${id}/items`,
+    params,
   })
     .then(({ data }) => data)
     .catch(errorHandler);

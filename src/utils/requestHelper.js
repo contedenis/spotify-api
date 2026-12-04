@@ -1,10 +1,8 @@
 // @ Packages
 import Axios from 'axios';
 
-const URL = {
-  development: 'http://localhost:3000',
-  production: 'https://spotify-site-api.netlify.app',
-};
+// @app
+import { getValidAccessToken } from 'services/session/auth';
 
 const createAxiosInstance = () => {
   const instance = Axios.create({
@@ -15,13 +13,24 @@ const createAxiosInstance = () => {
       'Content-Type': 'application/json',
     },
   });
+
+  // Every Web API call carries a fresh token, refreshed on the way if needed.
+  instance.interceptors.request.use(async (config) => {
+    const token = await getValidAccessToken();
+    return {
+      ...config,
+      headers: {
+        ...config.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    };
+  });
+
   return instance;
 };
 
-const baseUrl = URL[process.env.NODE_ENV];
 const spotifyApi = createAxiosInstance();
 
 export {
-  baseUrl,
   spotifyApi,
 };

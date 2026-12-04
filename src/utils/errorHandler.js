@@ -3,7 +3,8 @@ export function errorHandler(error) {
   const response = error.response || error;
   const status = response?.data?.status || response?.status;
   const errorMessage = response?.data?.error?.message || 'Something unexpected happened';
-  const serverError = tokenError.includes(response?.data?.error?.message)
+  const serverError = Boolean(error.sessionExpired)
+    || tokenError.includes(response?.data?.error?.message)
     || (status >= 500 && status <= 599);
   const message = serverError
     ? null

@@ -1,49 +1,53 @@
 // @packages
 import {
-  all,
   call,
   put,
+  race,
   select,
   take,
   takeLatest,
 } from 'redux-saga/effects';
 
 // @app
-import { GET_TRACK_SUCCESS } from 'services/track/actionTypes';
-import { PUT_CURRENT_DEVICE_SUCCESS } from 'services/session/actionTypes';
+import { GET_TRACK_FAIL, GET_TRACK_SUCCESS } from 'services/track/actionTypes';
 import { getTrack } from 'services/track/actions';
-import { putCurrentDevice } from 'services/session/actions';
 import { selectContextUriTrack, selectTrackNumber } from 'services/track/selectors';
-import { selectDeviceId, selectUserDevices } from 'services/session/selectors';
+import { selectDeviceId } from 'services/session/selectors';
 import { setAuthError } from 'services/authError/actions';
 
 // @own
 import { PUT_PLAY } from './actionTypes';
 import { putPlay } from './api';
 import { putPlayFail, putPlaySuccess } from './actions';
+import { WEB_PLAYER_NOT_READY } from './constants';
 
 export function* putPlayWorker({ payload: { trackId } }) {
   try {
-    yield put(getTrack({ trackId }));
-    yield all([take(GET_TRACK_SUCCESS)]);
+    // The browser's own player (Web Playback SDK) must have registered first.
     const deviceId = yield select(selectDeviceId);
-    const userDevices = yield select(selectUserDevices);
-    const isCurrenteDeviceActive = userDevices.find((device) => device.id === deviceId)?.is_active;
-
-    if (isCurrenteDeviceActive) {
-      const uri = yield select(selectContextUriTrack);
-      const trackNumber = yield select(selectTrackNumber);
-      const payload = yield call(putPlay, uri, trackNumber);
-      yield put(putPlaySuccess({ result: payload }));
-    } else {
-      yield put(putCurrentDevice({ deviceId }));
-      yield all([take(PUT_CURRENT_DEVICE_SUCCESS)]);
-      const uri = yield select(selectContextUriTrack);
-      const trackNumber = yield select(selectTrackNumber);
-      const payload = yield call(putPlay, uri, trackNumber);
-      yield put(putPlaySuccess({ result: payload }));
+    if (!deviceId) {
+      throw new Error(WEB_PLAYER_NOT_READY);
     }
-  } catch ({ message, serverError }) {
+
+    yield put(getTrack({ trackId }));
+    const { failure } = yield race({
+      success: take(GET_TRACK_SUCCESS),
+      failure: take(GET_TRACK_FAIL),
+    });
+    if (failure) {
+      // The track saga already reported the error.
+      throw new Error(failure.payload.errorMessage);
+    }
+
+    const uri = yield select(selectContextUriTrack);
+    const trackNumber = yield select(selectTrackNumber);
+    // Targeting the device in the play call activates it as well, so no
+    // separate transfer (PUT /me/player) is needed.
+    const response = yield call(putPlay, { contextUri: uri, deviceId, trackNumber });
+    yield put(putPlaySuccess({ response }));
+  } catch ({ message, serverError = false }) {
+    // eslint-disable-next-line no-console
+    console.error('Playback failed:', message);
     yield put(putPlayFail({ errorMessage: message }));
     yield put(setAuthError({ status: serverError }));
   }

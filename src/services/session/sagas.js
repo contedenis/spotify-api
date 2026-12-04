@@ -1,17 +1,14 @@
 // @packages
 import { put, takeLatest, call } from 'redux-saga/effects';
-import { cloneDeep } from 'lodash';
 
 // @app
-import { baseUrl } from 'utils/requestHelper';
 import { setAuthError } from 'services/authError/actions';
 
 // @own
 import {
   AUTHENTICATION_ERROR,
-  CLIENT_ID,
+  CODE_VERIFIER_KEY,
   REDIRECCION_ERROR,
-  SCOPE,
 } from './constants';
 import {
   END_LOGIN_PROCESS,
@@ -39,19 +36,19 @@ import {
   getUser as getUserApi,
   putCurrentDevice,
 } from './api';
+import { buildAuthorizeUrl, exchangeCode } from './auth';
+import { generateCodeChallenge, generateCodeVerifier } from './pkce';
+import { clearTokens, saveTokens } from './tokenStorage';
 
 export function* initLoginProcessWorker({ payload: { state, stateKey } }) {
   try {
+    const codeVerifier = generateCodeVerifier();
+    const codeChallenge = yield call(generateCodeChallenge, codeVerifier);
+
     localStorage.setItem(stateKey, state);
+    localStorage.setItem(CODE_VERIFIER_KEY, codeVerifier);
 
-    const url = `https://accounts.spotify.com/authorize\
-    ?response_type=token\
-    &client_id=${encodeURIComponent(CLIENT_ID)}\
-    &scope=${encodeURIComponent(SCOPE)}\
-    &redirect_uri=${encodeURIComponent(`${baseUrl}`)}\
-    &state=${encodeURIComponent(state)}`.replace(/\s/g, '');
-
-    window.location = url;
+    window.location.assign(buildAuthorizeUrl({ codeChallenge, state }));
   } catch (e) {
     yield put(loginFail({ errorMessage: REDIRECCION_ERROR }));
   }
@@ -61,35 +58,30 @@ export function* initLoginProcessWatcher() {
   yield takeLatest(INIT_LOGIN_PROCESS, initLoginProcessWorker);
 }
 
-export function* endLoginProcessWorker({ payload: { hash, stateKey, onLogin } }) {
+export function* endLoginProcessWorker({ payload: { search, stateKey, onLogin } }) {
   try {
-    const params = hash
-      .substring(1)
-      .split('&')
-      .reduce((initial, item) => {
-        const newItem = cloneDeep(initial);
-        if (item) {
-          const parts = item.split('=');
-          newItem[parts[0]] = decodeURIComponent(parts[1]);
-        }
-        return newItem;
-      }, {});
-
-    window.location.assign('/');
-    const { access_token: accessToken, state } = params;
+    const params = new URLSearchParams(search);
+    const code = params.get('code');
+    const error = params.get('error');
+    const state = params.get('state');
     const storedState = localStorage.getItem(stateKey);
+    const codeVerifier = localStorage.getItem(CODE_VERIFIER_KEY);
 
-    if (accessToken && (state == null || state !== storedState)) {
+    // A code can be exchanged only once: drop it from the URL and from
+    // storage before anything async, so a re-render cannot send it again.
+    window.history.replaceState({}, document.title, '/');
+    localStorage.removeItem(stateKey);
+    localStorage.removeItem(CODE_VERIFIER_KEY);
+
+    if (error || !code || !state || state !== storedState || !codeVerifier) {
       throw new Error(AUTHENTICATION_ERROR);
-    } else {
-      localStorage.removeItem(stateKey);
-      if (accessToken) {
-        localStorage.setItem('token', accessToken);
-        yield put(loginSuccess());
-        yield put(getUser({ token: accessToken }));
-        onLogin();
-      }
     }
+
+    const tokens = yield call(exchangeCode, { code, codeVerifier });
+    saveTokens(tokens);
+    yield put(loginSuccess());
+    yield put(getUser({ token: tokens.access_token }));
+    onLogin(true);
   } catch ({ message, serverError = false }) {
     yield put(loginFail({ errorMessage: message }));
     yield put(setAuthError({ status: serverError }));
@@ -104,7 +96,7 @@ export function* initLogoutProcessWorker({ payload: { key, onLogout } }) {
   try {
     const token = localStorage.getItem(key);
     if (token) {
-      localStorage.removeItem(key);
+      clearTokens();
       window.history.pushState({}, document.title, '');
       onLogout();
       yield put(logoutSuccess());
@@ -120,9 +112,9 @@ export function* initLogoutProcessWatcher() {
   yield takeLatest(INIT_LOGOUT_PROCESS, initLogoutProcessWorker);
 }
 
-export function* getUserWorker({ payload: { token } }) {
+export function* getUserWorker() {
   try {
-    const payload = yield call(getUserApi, token);
+    const payload = yield call(getUserApi);
     yield put(getUserSuccess({ user: payload }));
   } catch ({ message, serverError = false }) {
     yield put(getUserFail({ errorMessage: message }));
@@ -134,9 +126,9 @@ export function* getUserWatcher() {
   yield takeLatest(GET_USER, getUserWorker);
 }
 
-export function* getAvailableDevicesWorker({ payload: { token } }) {
+export function* getAvailableDevicesWorker() {
   try {
-    const payload = yield call(getAvailableDevices, token);
+    const payload = yield call(getAvailableDevices);
     yield put(getAvailableDevicesSuccess({ devices: payload }));
   } catch ({ message, serverError = false }) {
     yield put(getAvailableDevicesFail({ errorMessage: message }));

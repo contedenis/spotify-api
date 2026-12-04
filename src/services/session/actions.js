@@ -29,11 +29,11 @@ function initLoginProcess({ state, stateKey }) {
   };
 }
 
-function endLoginProcess({ hash, onLogin, stateKey }) {
+function endLoginProcess({ search, onLogin, stateKey }) {
   return {
     type: END_LOGIN_PROCESS,
     payload: {
-      hash,
+      search,
       onLogin,
       stateKey,
     },

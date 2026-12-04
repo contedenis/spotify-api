@@ -8,9 +8,10 @@ import AlbumCard from 'containers/AlbumCard';
 import {
   selectRecentlyListenedLoading,
   selectRecentlyListened,
+  selectRecentlyListenedSource,
 } from 'services/recentlyListened/selectors';
 import { getRecentlyListened } from 'services/recentlyListened/actions';
-import { DEFAULT_PARAMS } from 'services/recentlyListened/constants';
+import { DEFAULT_PARAMS, SOURCES } from 'services/recentlyListened/constants';
 
 // @own
 import {
@@ -24,6 +25,8 @@ function ListAlbums({ onAnimationEnd }) {
   const dispatch = useDispatch();
   const isLoading = useSelector(selectRecentlyListenedLoading);
   const list = useSelector(selectRecentlyListened);
+  const source = useSelector(selectRecentlyListenedSource);
+  const title = source === SOURCES.TOP ? 'Your Top Tracks' : 'Recently Played Tracks';
 
   useEffect(() => {
     dispatch(getRecentlyListened({ params: DEFAULT_PARAMS }));
@@ -63,7 +66,7 @@ function ListAlbums({ onAnimationEnd }) {
   return (
     <ListContainer onAnimationEnd={onAnimationEnd}>
       <TextStyled type="h3" size={42}>
-        Recently Played Tracks
+        {title}
       </TextStyled>
       <CardContainer>
         <SliderStyled {...settings}>
@@ -71,7 +74,8 @@ function ListAlbums({ onAnimationEnd }) {
             <AlbumCard
               albumId={item.albumId}
               contextUri={item.albumContextUri}
-              key={item.albumId}
+              // Several tracks can share an album, so the album id alone is not unique.
+              key={`${item.albumId}-${item.trackName}`}
               name={item.albumName}
               src={item.albumImage}
               trackName={item.trackName}

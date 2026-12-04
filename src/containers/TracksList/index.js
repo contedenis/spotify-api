@@ -11,6 +11,7 @@ import {
 } from 'services/tracksList/actions';
 import { putPlay } from 'services/playing/actions';
 import useQuery from 'hooks/useQuery';
+import { usePlayerContext } from 'components/Context/Player';
 import {
   selectTrackListOffset,
   selectTracksList,
@@ -35,6 +36,7 @@ function TracksList() {
   const isLoading = useSelector(selectTracksListLoading);
   const offset = useSelector(selectTrackListOffset);
   const total = useSelector(selectTracksListTotal);
+  const { player, playback } = usePlayerContext();
 
   function getAction(nextPage) {
     const newOffset = nextPage
@@ -59,16 +61,20 @@ function TracksList() {
     }
   }, [id]);
 
-  useEffect(() => {
-    if (trackId) {
-      dispatch(putPlay({ trackId }));
-    }
-  }, [trackId, putPlay]);
+  // The track the player reports wins over the one last clicked, so the
+  // highlight follows playback when the album moves on to the next song.
+  const activeTrackId = playback.trackId || trackId;
+  const isPlaying = !playback.paused && Boolean(playback.trackId);
 
-  const onClick = useCallback(
-    (id) => setTrackId(id),
-    [],
-  );
+  function onClick(clickedId) {
+    // Clicking the song that is loaded in the player pauses or resumes it.
+    if (player && clickedId === playback.trackId) {
+      player.togglePlay();
+      return;
+    }
+    setTrackId(clickedId);
+    dispatch(putPlay({ trackId: clickedId }));
+  }
 
   const onNext = useCallback(
     () => getAction(true),
@@ -81,10 +87,11 @@ function TracksList() {
         <SpinnerStyled loading={isLoading}>
           {id && hasTracks ? (
             <Content
+              isPlaying={isPlaying}
               onClick={onClick}
               onNext={onNext}
               total={total}
-              trackId={trackId}
+              trackId={activeTrackId}
               tracksList={tracksList}
             />
           ) : (

@@ -24,12 +24,17 @@ function Login() {
   const state = generateRandomString(16);
   const stateKey = SPOTIFY_STATE;
 
+  // Spotify redirects back here with `?code=&state=` (or `?error=`).
+  // Runs on mount only: a code can be exchanged once, and `onLogin` changes
+  // identity on every AuthProvider render.
   useEffect(() => {
-    const { hash } = window.location;
-    if (hash) {
-      dispatch(endLoginProcess({ hash, stateKey, onLogin }));
+    const { search } = window.location;
+    const params = new URLSearchParams(search);
+    if (params.has('code') || params.has('error')) {
+      dispatch(endLoginProcess({ search, stateKey, onLogin }));
     }
-  }, [endLoginProcess, stateKey, onLogin]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, stateKey]);
 
   function handleLoginClick() {
     dispatch(initLoginProcess({ state, stateKey }));

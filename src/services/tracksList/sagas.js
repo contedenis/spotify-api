@@ -50,7 +50,11 @@ export function* getPlaylistTracksWorker({ payload: { id, nextPage, params } }) 
       offset: payload.offset,
       total: payload.total,
       tracks: {
-        items: payload.items.map((item) => item.track),
+        // Each entry's `track` is called `item` since Feb 2026. Entries can be
+        // null (removed tracks) or podcast episodes, which have no artists.
+        items: payload.items
+          .map((entry) => entry.item || entry.track)
+          .filter((track) => track && track.type !== 'episode'),
       },
     };
 

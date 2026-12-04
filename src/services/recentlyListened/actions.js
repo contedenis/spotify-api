@@ -23,11 +23,12 @@ function getRecentlyListenedFail({ errorMessage }) {
   };
 }
 
-function getRecentlyListenedSuccess({ list }) {
+function getRecentlyListenedSuccess({ list, source }) {
   return {
     type: GET_RECENTLY_LISTENED_SUCCESS,
     payload: {
       list,
+      source,
     },
   };
 }

@@ -2,14 +2,13 @@
 import { spotifyApi } from 'utils/requestHelper';
 import { errorHandler } from 'utils/errorHandler';
 
-export function putPlay(contextUri, trackNumber) {
-  const token = localStorage.getItem('token');
+export function putPlay({ contextUri, deviceId, trackNumber }) {
   return spotifyApi({
     url: 'me/player/play',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
     method: 'PUT',
+    params: {
+      device_id: deviceId,
+    },
     data: {
       context_uri: contextUri,
       offset: {

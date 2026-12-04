@@ -2,6 +2,9 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
+// @app
+import placeholder from 'assets/images/note_white.svg';
+
 // @own
 import { ImageStyled } from './styles';
 
@@ -17,7 +20,8 @@ function Image({
       alt={alt}
       className={className}
       size={size}
-      src={src}
+      // Profiles and playlists may have no picture at all.
+      src={src || placeholder}
       type={type}
     />
   );

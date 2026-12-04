@@ -19,16 +19,16 @@ describe('session actions', () => {
 
   it('should create an action to end login process', () => {
     const stateKey = 'state_key';
-    const hash = '1JLDNKS9SKGAS2';
+    const search = '?code=1JLDNKS9SKGAS2';
     const expectedAction = {
       type: actionTypes.END_LOGIN_PROCESS,
       payload: {
         stateKey,
-        hash,
+        search,
       },
     };
 
-    expect(actions.endLoginProcess({ hash, stateKey })).toEqual(expectedAction);
+    expect(actions.endLoginProcess({ search, stateKey })).toEqual(expectedAction);
   });
 
   it('should create an action to login success', () => {

@@ -18,6 +18,7 @@ import {
 } from './styles';
 
 function Content({
+  isPlaying,
   onClick,
   total,
   trackId,
@@ -26,7 +27,7 @@ function Content({
 }) {
   return (
     <Container>
-      <ImageStyled src={tracksList.images[0].url} size={400} />
+      <ImageStyled src={tracksList.images?.[0]?.url || ''} size={400} />
       <TrackContainer id="MAIN_ID">
         <InfiniteScroll
           dataLength={tracksList.tracks.length}
@@ -35,8 +36,8 @@ function Content({
           scrollableTarget="MAIN_ID"
         >
           {tracksList.tracks.map((track) => (
-            <Track active={trackId === track.id} onClick={() => onClick(track.id)}>
-              <PlayIcon track={track} trackId={trackId} />
+            <Track key={track.id} active={trackId === track.id} onClick={() => onClick(track.id)}>
+              <PlayIcon active={trackId === track.id} isPlaying={isPlaying} />
               <TrackContent>
                 <TextStyled ellipsis type="h3" size={24}>{track.name}</TextStyled>
                 <Artists track={track} />
@@ -50,16 +51,18 @@ function Content({
 }
 
 Content.defaultProps = {
+  isPlaying: false,
   trackId: '',
-  tracksList: [],
+  tracksList: {},
 };
 
 Content.propTypes = {
+  isPlaying: PropTypes.bool,
   onClick: PropTypes.func.isRequired,
   onNext: PropTypes.func.isRequired,
   total: PropTypes.number.isRequired,
-  trackId: PropTypes.string,
-  tracksList: PropTypes.array,
+  trackId: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
+  tracksList: PropTypes.object,
 };
 
 export default Content;

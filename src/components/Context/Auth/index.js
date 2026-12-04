@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 // @app
 import useSpotifySDK from 'hooks/useSpotifySDK';
+import { PlayerContext } from 'components/Context/Player';
 import { loginSuccess, setDeviceId, initLogoutProcess } from 'services/session/actions';
 import { selectAuthError } from 'services/authError/selectors';
 
@@ -30,7 +31,7 @@ function AuthProvider(props) {
     }
   }, [token, dispatch]);
 
-  const deviceId = useSpotifySDK({ token });
+  const { deviceId, player, playback } = useSpotifySDK({ token });
 
   useEffect(() => {
     if (deviceId) {
@@ -52,7 +53,11 @@ function AuthProvider(props) {
     }
   }, [authError, dispatch]);
 
-  return <AuthContext.Provider value={{ ...authValue }} {...props} />;
+  return (
+    <AuthContext.Provider value={{ ...authValue }}>
+      <PlayerContext.Provider value={{ player, playback }} {...props} />
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuthContext = () => useContext(AuthContext);

@@ -47,7 +47,7 @@ function Playlists({ onAnimationEnd }) {
                 <FlipCardFront>
                   <ContentImage
                     alt={item.type}
-                    src={item.images[0].url}
+                    src={item.images?.[0]?.url || ''}
                     size={150}
                   />
                 </FlipCardFront>

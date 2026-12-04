@@ -1,3 +1,18 @@
+## Setup
+
+1. Install dependencies with [pnpm](https://pnpm.io): `pnpm install`.
+2. In the [Spotify developer dashboard](https://developer.spotify.com/dashboard), add these redirect URIs to the app:
+   - `http://127.0.0.1:3000` (development: Spotify rejects `localhost`, only loopback IPs over HTTP)
+   - `https://spotify-site-api.netlify.app` (production)
+3. `pnpm start` and open http://127.0.0.1:3000.
+
+Login uses the Authorization Code flow with PKCE (`src/services/session/auth.js`). Tokens live in
+`localStorage`, and every Web API request refreshes the access token first when it is about to expire.
+
+Optional overrides, in `.env.local`: `REACT_APP_SPOTIFY_CLIENT_ID`, `REACT_APP_SPOTIFY_REDIRECT_URI`.
+
+The scripts pass `--openssl-legacy-provider`, needed by webpack 4 on Node 17+.
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts

@@ -9,6 +9,7 @@ const initialState = {
   errorMessage: null,
   list: [],
   loading: false,
+  source: null,
 };
 
 function formatList(list) {
@@ -27,7 +28,8 @@ function formatList(list) {
     const album = {
       albumContextUri,
       albumId,
-      albumImage: albumImages.find((image) => image.width === 640).url,
+      // Images come widest first, and a 640px one is not guaranteed.
+      albumImage: albumImages?.[0]?.url || '',
       albumName,
       trackName,
     };
@@ -65,6 +67,7 @@ export default function reducer(state = initialState, { type, payload }) {
         ...state,
         list: removeDuplicate(payload.list),
         loading: false,
+        source: payload.source,
       };
     default:
       return state;

@@ -2,6 +2,7 @@
 import styled, { keyframes } from 'styled-components';
 import PlayArrowIcon from '@material-ui/icons/PlayArrow';
 import PlayArrowOutlinedIcon from '@material-ui/icons/PlayArrowOutlined';
+import PauseIcon from '@material-ui/icons/Pause';
 
 const PlayIconAnimation = keyframes`
   to {
@@ -36,7 +37,12 @@ const PlayIconOutlinedStyled = styled(PlayArrowOutlinedIcon)`
   ${iconStyles}
 `;
 
+const PauseIconStyled = styled(PauseIcon)`
+  ${iconStyles}
+`;
+
 export {
+  PauseIconStyled,
   PlayIconStyled,
   PlayIconOutlinedStyled,
 };
