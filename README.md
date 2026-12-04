@@ -143,3 +143,7 @@ and the [OAuth migration notice](https://developer.spotify.com/blog/2025-10-14-r
   Development Mode apps.
 - The codebase still uses its 2020 stack (Create React App 3, React 16). Moving to Vite and
   current React is the natural next step.
+
+## License
+
+[MIT](LICENSE) © 2020-2026 contedenis. Spotify is a trademark of Spotify AB; this project is not affiliated with or endorsed by Spotify.
